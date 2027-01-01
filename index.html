@@ -127,7 +127,7 @@ details>summary{cursor:pointer;font-weight:600}
 
 #x4{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:14px;margin:14px 0}#x4>*{min-width:0}
 @media(max-width:760px){#x4{grid-template-columns:minmax(0,1fr)}}
-#cd b{font-size:64px;line-height:1.1;display:block;color:var(--ac)}#cd .b{margin-top:12px}
+#cd b{font-size:64px;line-height:1.1;display:block;color:var(--ac)}#cd .b{margin-top:12px}#cd .dn{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:20px;padding-top:16px;border-top:1px solid rgba(128,128,128,.25)}#cd .dn strong{display:block;font-size:40px;line-height:1.1;color:var(--ac)}#cd .dn span{display:block;font-size:14px;opacity:.75}
 #x4 .it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-bottom:1px dashed var(--bd);padding:9px 0}
 #x4 .it::before{content:"";width:14px;height:14px;border-radius:50%;border:2px solid var(--ac);flex:none}
 #of{grid-column:1/-1}#of .g{display:grid;grid-template-rows:repeat(7,16px);grid-auto-flow:column;grid-auto-columns:16px;gap:5px;overflow-x:auto;margin-top:12px}
@@ -334,8 +334,8 @@ function setCamp(id){S.activeCampaignId=id;save(false)}
 function openSubj(s){S.subject=s;S.activeCampaignId=null;persist();go('cur')}
 function rCur(){$('cT1').value=S.track;$('cS').innerHTML=SUBJ[S.track].map(s=>`<option ${s===S.subject?'selected':''}>${s}</option>`).join('');const c=curCamp();S.activeCampaignId=c.id;
  $('cC').innerHTML=camps().map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}</option>`).join('');
- const d=c.videos.filter(v=>v.completed).length,p=c.videos.length?Math.round(d/c.videos.length*100):0;$('cH').textContent=c.name;$('cP').textContent=`${d}/${c.videos.length} video · %${p}`;$('cB').dataset.w=p;
- $('vL').innerHTML=c.videos.map(v=>`<div class="vi ${v.completed?'dn':''} ${v.id===S.activeVideoId?'act':''}" onclick="play('${v.id}')"><button class="ck ${v.completed?'on':''}" onclick="event.stopPropagation();togDoneId('${v.id}')">${v.completed?'✓':''}</button><span class="t">${esc(v.title)}</span><button class="b sm" onclick="event.stopPropagation();togStarId('${v.id}')">${v.starred?'★':'☆'}</button><button class="b sm dg" onclick="event.stopPropagation();delVid('${v.id}')">✕</button></div>`).join('')||'<p class="mu">Bu kampta video yok. Yukarıdan bir YouTube oynatma listesi ya da video linki ekle.</p>'}
+ const d=c.videos.filter(v=>v.completed).length,di=durInfo(c),p=di?di.p:c.videos.length?Math.round(d/c.videos.length*100):0;fillDur(c);$('cH').textContent=c.name;$('cP').textContent=`${d}/${c.videos.length} video · %${p}`+(di?` · toplam ${hm(di.tot)} · kalan ${hm(di.left)}${di.left?` · günde ${S.goalMin||90} dk ile ${Math.ceil(di.left/60/(S.goalMin||90))} gün`:''}${di.unknown?` · ${di.unknown} videonun süresi yok`:''}`:'');$('cB').dataset.w=p;
+ $('vL').innerHTML=c.videos.map(v=>`<div class="vi ${v.completed?'dn':''} ${v.id===S.activeVideoId?'act':''}" onclick="play('${v.id}')"><button class="ck ${v.completed?'on':''}" onclick="event.stopPropagation();togDoneId('${v.id}')">${v.completed?'✓':''}</button><span class="t">${esc(v.title)}</span>${v.dur>0?`<span class="mu" style="white-space:nowrap;font-size:12px">${clk(v.dur)}</span>`:''}<button class="b sm" onclick="event.stopPropagation();togStarId('${v.id}')">${v.starred?'★':'☆'}</button><button class="b sm dg" onclick="event.stopPropagation();delVid('${v.id}')">✕</button></div>`).join('')||'<p class="mu">Bu kampta video yok. Yukarıdan bir YouTube oynatma listesi ya da video linki ekle.</p>'}
 function openCamp(){$('kN').value='';$('mCamp').classList.add('on')}
 function mkCamp(){const n=$('kN').value.trim();if(!n)return toast('Kamp adı gir.');const c={id:'camp-'+Date.now(),name:n,videos:[]};camps().push(c);S.activeCampaignId=c.id;closeM('mCamp');save()}
 function delCamp(){if(camps().length<=1)return toast('Her dersin en az bir kampı olmalı.');if(!confirm('Bu kamp ve videoları silinsin mi?'))return;const c=curCamp();if(c.videos.some(v=>v.id===S.activeVideoId))S.activeVideoId=null;S.campaigns[S.track][S.subject]=camps().filter(x=>x.id!==c.id);S.activeCampaignId=null;save()}
@@ -349,6 +349,19 @@ async function addYT(){const p=parseYT($('yIn').value),c=curCamp();if(!p.type)re
    if(!S.activeVideoId&&c.videos.length)S.activeVideoId=c.videos[0].id;$('yIn').value='';save();toast(n+' yeni video eklendi')}catch(e){toast('Liste çekilemedi: '+(e.message||'hata'))}return}
  let title=`Video (${p.vid})`;if(S.ytApiKey){try{const r=await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(p.vid)}&key=${encodeURIComponent(S.ytApiKey)}`),d=await r.json();if(d.items&&d.items[0])title=d.items[0].snippet.title}catch(e){}}
  const v=newV(p.vid,title);c.videos.push(v);if(!S.activeVideoId)S.activeVideoId=v.id;$('yIn').value='';save();toast('Video eklendi')}
+/* ---- video süreleri ---- */
+const isoSec=t=>{const m=/P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?)?/.exec(t||'')||[];return(+m[1]||0)*86400+(+m[2]||0)*3600+(+m[3]||0)*60+(+m[4]||0)};
+const clk=n=>{const h=Math.floor(n/3600),m=Math.floor(n%3600/60),x=String(n%60).padStart(2,'0');return h?`${h}:${String(m).padStart(2,'0')}:${x}`:`${m}:${x}`};
+const hm=n=>{const t=Math.round(n/60),h=Math.floor(t/60);return h?`${h} sa ${t%60} dk`:`${t} dk`};
+const durTried=new Set();
+async function fillDur(c){if(!S.ytApiKey)return;const miss=c.videos.filter(v=>v.dur===undefined&&!durTried.has(v.id));if(!miss.length)return;miss.forEach(v=>durTried.add(v.id));let got=0;
+ try{for(let i=0;i<miss.length;i+=50){const part=miss.slice(i,i+50),u=new URL('https://www.googleapis.com/youtube/v3/videos');u.searchParams.set('part','contentDetails');u.searchParams.set('id',part.map(v=>v.ytId).join(','));u.searchParams.set('key',S.ytApiKey);
+   const r=await fetch(u),d=await r.json();if(!r.ok||d.error)throw new Error(d.error?.message||'API hatası');
+   const map=new Map((d.items||[]).map(x=>[x.id,isoSec(x.contentDetails?.duration)]));
+   for(const v of part){const x=vById(v.id);if(x){x.v.dur=map.get(v.ytId)||0;got++}}}}
+ catch(e){toast('Süreler alınamadı: '+(e.message||'hata'))}
+ if(got)save()}
+function durInfo(c){const k=c.videos.filter(v=>v.dur>0);if(!k.length)return null;const tot=k.reduce((a,v)=>a+v.dur,0),done=k.filter(v=>v.completed).reduce((a,v)=>a+v.dur,0);return{tot,left:tot-done,p:Math.round(done/tot*100),unknown:c.videos.length-k.length}}
 function togDoneId(id){const x=vById(id);if(x){x.v.completed=!x.v.completed;save()}}
 function togStarId(id){const x=vById(id);if(x){x.v.starred=!x.v.starred;save()}}
 function delVid(id){if(!confirm('Video silinsin mi?'))return;const x=vById(id);if(!x)return;x.c.videos=x.c.videos.filter(v=>v.id!==id);if(S.activeVideoId===id)S.activeVideoId=null;save()}
@@ -548,6 +561,10 @@ function a11y(){document.querySelectorAll('.rc[onclick],.vi[onclick],#sres>div')
  document.querySelectorAll('button:not([aria-label])').forEach(b=>{const t=b.textContent.trim(),l=t==='✕'?'Sil':t==='★'?'Yıldızı kaldır':t==='☆'?'Yıldızla':b.classList.contains('ck')?'Tamamlandı işaretle':'';if(l)b.setAttribute('aria-label',l)})}
 new MutationObserver(a11y).observe(document.body,{childList:true,subtree:true});a11y();
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'){e.preventDefault();e.stopImmediatePropagation();t.click()}},true);
+/* hedef güne kadar günlük video; bugün dahil, sınav günü hariç */
+function dailyNeed(left,days){let wd=0;const q=new Date();q.setHours(12,0,0,0);for(let i=0;i<days;i++){const g=q.getDay();if(g!==0&&g!==6)wd++;q.setDate(q.getDate()+1)}
+ const box=(n,t)=>`<div><strong>${n}</strong><span>${t}</span></div>`;
+ return `<div class="dn">${box(Math.ceil(left/days),'video / gün<br>her gün çalışırsan')}${box(wd?Math.ceil(left/wd):'–',wd?'video / gün<br>hafta sonu dinlenirsen':'hafta içi gün kalmadı')}</div>`}
 /* açılışta ve sekmeye dönünce bulutu kontrol et */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCloud()});addEventListener('online',()=>checkCloud());checkCloud();
 
@@ -559,7 +576,7 @@ function home4(){let x=$('x4');if(!x){x=document.createElement('div');x.id='x4';
  const items=tasks.map(k=>`<button class="it" onclick="pTg('${k.id}');home4()">${esc(k.title)}</button>`).join('')+vids.map(([su,v])=>`<button class="it" onclick="play('${v.id}')"><span>${su}: ${esc(v.title)}</span></button>`).join('');
  let cells='';const st=new Date();st.setHours(12,0,0,0);st.setDate(st.getDate()-((st.getDay()+6)%7)-7*15);
  for(let k=0;k<112;k++){const q=new Date(st);q.setDate(q.getDate()+k);const m=Math.round(secOn(iso(q.getTime()))/60);cells+=`<i class="${m?'f':''}" style="opacity:${m?Math.min(1,.35+m/(S.goalMin||90)*.65):1}" title="${q.toLocaleDateString('tr')}: ${m} dk"></i>`}
- x.innerHTML=`<div class="c" id="cd">${days>0?`<b>${days}</b>gün kaldı<p>${left>0?`Listendeki ${left} videoyu yetiştirmek için haftada yaklaşık ${Math.ceil(left*7/days)} video`:'Video ekleyince günlük hızın burada görünür'}</p>`:`<h2>Sınav tarihini ekle</h2><p>Geri sayım ve günlük hız hesabı için.</p><button class="b" onclick="openSet()">Tarih gir</button>`}</div>
+ x.innerHTML=`<div class="c" id="cd">${days>0?`<b>${days}</b>gün kaldı<p>${left>0?`Listendeki ${left} videoyu yetiştirmek için haftada yaklaşık ${Math.ceil(left*7/days)} video`:'Video ekleyince günlük hızın burada görünür'}</p>${left>0?dailyNeed(left,days):''}`:`<h2>Sınav tarihini ekle</h2><p>Geri sayım ve günlük hız hesabı için.</p><button class="b" onclick="openSet()">Tarih gir</button>`}</div>
  <div class="c"><h3>Sıradaki işin</h3>${items||'<p class="mu">Müfredata video ya da Programa görev ekle.</p>'}<p style="margin-top:12px"><button class="b pr" onclick="focus4()">Odak modunu aç</button></p></div>
  <div class="c" id="of"><h3>Çalışma formun</h3><p class="mu">Son 16 hafta. Çalıştığın her gün bir baloncuk dolar.</p><div class="g">${cells}</div></div>`;const g=x.querySelector('#of .g');g.scrollLeft=g.scrollWidth}
 const oldHome=RV.home;RV.home=()=>{oldHome();home4()};

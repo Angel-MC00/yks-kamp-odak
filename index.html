@@ -563,8 +563,9 @@ new MutationObserver(a11y).observe(document.body,{childList:true,subtree:true});
 document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.key===' ')&&t.getAttribute&&t.getAttribute('role')==='button'&&t.tagName!=='BUTTON'){e.preventDefault();e.stopImmediatePropagation();t.click()}},true);
 /* hedef güne kadar günlük video; bugün dahil, sınav günü hariç */
 function dailyNeed(left,days){let wd=0;const q=new Date();q.setHours(12,0,0,0);for(let i=0;i<days;i++){const g=q.getDay();if(g!==0&&g!==6)wd++;q.setDate(q.getDate()+1)}
- const box=(n,t)=>`<div><strong>${n}</strong><span>${t}</span></div>`;
- return `<div class="dn">${box(Math.ceil(left/days),'video / gün<br>her gün çalışırsan')}${box(wd?Math.ceil(left/wd):'–',wd?'video / gün<br>hafta sonu dinlenirsen':'hafta içi gün kalmadı')}</div>`}
+ const all=allV().map(x=>x.v),open=all.filter(v=>!v.completed),sec=open.reduce((a,v)=>a+(v.dur||0),0),no=open.filter(v=>!(v.dur>0)).length;fillDur({videos:all});
+ const box=(n,t,g)=>`<div><strong>${n}</strong><span>${t}</span>${sec&&g?`<span style="display:block;margin-top:6px;color:var(--ac);font-weight:700">${hm(Math.ceil(sec/g))} / gün</span>`:''}</div>`;
+ return `<div class="dn">${box(Math.ceil(left/days),'video / gün<br>her gün çalışırsan',days)}${box(wd?Math.ceil(left/wd):'–',wd?'video / gün<br>hafta sonu dinlenirsen':'hafta içi gün kalmadı',wd)}</div>${no?`<p class="mu">${no} videonun süresi henüz bilinmiyor, dakika hesabına katılmadı.</p>`:''}`}
 /* açılışta ve sekmeye dönünce bulutu kontrol et */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkCloud()});addEventListener('online',()=>checkCloud());checkCloud();
 
